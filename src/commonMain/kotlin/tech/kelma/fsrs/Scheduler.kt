@@ -4,17 +4,17 @@ import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 
-class Scheduler(configuration: SchedulerConfig) {
+class Scheduler(configuration: SchedulerConfig) : CardScheduler {
     val config: SchedulerConfig = configuration.validatedCopy()
     private val algorithm = Algorithm(config.parameters)
 
-    fun retrievability(card: Card, atMillis: Long): Double {
+    override fun retrievability(card: Card, atMillis: Long): Double {
         val lastReview = card.lastReviewAtMillis ?: return 0.0
         val stability = card.stability ?: return 0.0
         return algorithm.retrievability(elapsedDays(lastReview, atMillis), stability)
     }
 
-    fun review(card: Card, rating: Rating, reviewedAtMillis: Long): Card {
+    override fun review(card: Card, rating: Rating, reviewedAtMillis: Long): Card {
         val daysSinceLast = card.lastReviewAtMillis?.let { elapsedDays(it, reviewedAtMillis) }
         val memoryUpdated = when (card.state) {
             State.Learning -> updateLearningMemory(card, rating, daysSinceLast, reviewedAtMillis)
