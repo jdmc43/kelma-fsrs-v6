@@ -31,6 +31,8 @@ data class Card(
     val difficulty: Double?,
     val dueAtMillis: Long,
     val lastReviewAtMillis: Long?,
+    /** FSRS-7's fast memory trace. FSRS-6 never sets it. */
+    val stabilityFast: Double? = null,
 ) {
     companion object {
         fun new(id: Long, dueAtMillis: Long): Card = Card(
@@ -57,6 +59,13 @@ data class ReviewResult(
     val card: Card,
     val event: ReviewEvent,
 )
+
+/** A deterministic scheduler that can review and replay cards (FSRS-6 or FSRS-7). */
+interface CardScheduler {
+    fun review(card: Card, rating: Rating, reviewedAtMillis: Long): Card
+
+    fun retrievability(card: Card, atMillis: Long): Double
+}
 
 class InvalidConfigurationException(message: String) : IllegalArgumentException(message)
 
