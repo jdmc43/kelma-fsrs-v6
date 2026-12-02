@@ -1,6 +1,6 @@
 package tech.kelma.fsrs
 
-fun Scheduler.replay(initial: Card, events: Iterable<ReviewEvent>): List<ReviewResult> {
+fun CardScheduler.replay(initial: Card, events: Iterable<ReviewEvent>): List<ReviewResult> {
     val byId = linkedMapOf<Long, ReviewEvent>()
     events.forEach { event ->
         val prior = byId[event.id]
