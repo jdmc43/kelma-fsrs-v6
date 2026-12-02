@@ -1,0 +1,167 @@
+package tech.kelma.fsrs
+
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+/** Kelma's FSRS-7 scheduling policy version (fixture `kelma-fsrs7-policy`). */
+const val Fsrs7PolicyVersion: Int = 1
+
+/** fsrs-rs v7.0.0 FSRS-7 default parameters. */
+val DefaultParameters7: List<Double> = listOf(
+    0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0.0, 1.3826, 0.7024, 0.5999,
+    0.8146, 0.6398, 1.0, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, 0.6162, 1.0869, 0.1567,
+    0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0.0, 0.5667, 0.3734, 0.5333, 0.3048,
+)
+
+/**
+ * fsrs-rs `parameter_clipper_v7.rs` bounds. Parameters 1-3 must also be
+ * non-decreasing, and parameter 26 at least max(parameter 25, 0.5).
+ */
+private val Parameter7Bounds: List<Pair<Double, Double>> = listOf(
+    0.0001 to 50.0, 0.0001 to 100.0, 0.0001 to 100.0, 0.0001 to 100.0,
+    1.0 to 10.0, 0.001 to 4.0, 0.1 to 4.0,
+    0.0 to 4.0, 0.0 to 1.2, 0.3 to 3.0, 0.01 to 1.5, 0.1 to 1.0, 0.0 to 3.5, 0.0 to 1.0, 1.0 to 7.0,
+    0.0 to 4.0, 0.0 to 2.0, 0.5 to 6.0, 0.001 to 1.5, 0.001 to 1.0, 0.0 to 5.0, 0.0 to 1.0, 1.0 to 7.0,
+    0.01 to 0.25, 0.01 to 0.95, 0.2 to 0.85, 0.5 to 0.99, 0.01 to 1.0, 0.1 to 1.0,
+    0.0 to 0.9, 0.1 to 1.1, 0.0 to 1.0, 0.0 to 0.6, 0.0 to 0.6,
+)
+
+/** Throws [InvalidConfigurationException] unless [parameters] are a valid FSRS-7 set. */
+fun validateParameters7(parameters: List<Double>) {
+    if (parameters.size != 34) {
+        throw InvalidConfigurationException("FSRS-7 needs 34 parameters, got ${parameters.size}")
+    }
+    parameters.forEachIndexed { index, value ->
+        var (low, high) = Parameter7Bounds[index]
+        if (index in 1..3) low = max(low, parameters[index - 1])
+        if (index == 26) low = max(low, parameters[25])
+        if (!value.isFinite() || value < low || value > high) {
+            throw InvalidConfigurationException("FSRS-7 parameter[$index]=$value outside [$low,$high]")
+        }
+    }
+}
+
+/**
+ * Every input capable of changing an FSRS-7 schedule. Only the first
+ * learning and relearning steps are used, as minimum short-term delays.
+ */
+data class Fsrs7Config(
+    val parameters: List<Double>,
+    val desiredRetention: Double,
+    val learningSteps: List<Duration>,
+    val relearningSteps: List<Duration>,
+    val maximumIntervalDays: Int,
+) {
+    companion object {
+        fun default(): Fsrs7Config = Fsrs7Config(
+            parameters = DefaultParameters7,
+            desiredRetention = 0.90,
+            learningSteps = listOf(1.minutes, 10.minutes),
+            relearningSteps = listOf(10.minutes),
+            maximumIntervalDays = 36_500,
+        )
+    }
+
+    internal fun validatedCopy(): Fsrs7Config {
+        validateParameters7(parameters)
+        // Retention, steps, and maximum interval follow the FSRS-6 rules.
+        SchedulerConfig(
+            parameters = DefaultParameters,
+            desiredRetention = desiredRetention,
+            learningSteps = learningSteps,
+            relearningSteps = relearningSteps,
+            maximumIntervalDays = maximumIntervalDays,
+        ).validatedCopy()
+        return copy(
+            parameters = parameters.toList(),
+            learningSteps = learningSteps.toList(),
+            relearningSteps = relearningSteps.toList(),
+        )
+    }
+}
+
+/**
+ * FSRS-7 with Kelma's policy (`kelma-fsrs7-policy` v1), identical to
+ * KelmaSync's `Scheduler7`:
+ *
+ * - memory advances with the elapsed time in fractional days, so same-day
+ *   reviews update memory like long-term ones;
+ * - if the model interval rounds (half to even) to at least one day the card
+ *   is in Review and due that many days later;
+ * - otherwise it stays short-term (Learning, or Relearning after Review), due
+ *   after the model interval in whole minutes but no sooner than the first
+ *   learning/relearning step (60 s when there are none).
+ */
+class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
+    val config: Fsrs7Config = configuration.validatedCopy()
+    private val model = Fsrs7Model(config.parameters)
+
+    override fun retrievability(card: Card, atMillis: Long): Double {
+        val lastReview = card.lastReviewAtMillis ?: return 0.0
+        val memory = card.memory7() ?: return 0.0
+        return model.retrievability(fractionalDays(lastReview, atMillis), memory)
+    }
+
+    /** Unrounded model interval in days for a memory state. */
+    fun intervalDays(memory: Memory7): Double = model.interval(memory, config.desiredRetention)
+
+    override fun review(card: Card, rating: Rating, reviewedAtMillis: Long): Card {
+        val previous = card.memory7()
+        val memory = when {
+            previous == null && card.stability == null && card.difficulty == null && card.stabilityFast == null ->
+                model.initialMemory(rating)
+            previous != null && card.lastReviewAtMillis != null ->
+                model.nextMemory(previous, fractionalDays(card.lastReviewAtMillis, reviewedAtMillis), rating)
+            else -> throw IllegalArgumentException("Card ${card.id} has an incomplete FSRS-7 memory state")
+        }
+        val interval = min(model.interval(memory, config.desiredRetention), config.maximumIntervalDays.toDouble())
+        val days = roundHalfEven(interval)
+        val (state, delayMillis) = if (days >= 1.0) {
+            State.Review to days.toLong() * MillisPerDay
+        } else {
+            val relearning = card.state == State.Review || card.state == State.Relearning
+            val steps = if (relearning) config.relearningSteps else config.learningSteps
+            val floor = steps.firstOrNull()?.inWholeMilliseconds ?: 60_000L
+            val delay = roundHalfEven(interval * 1440.0).toLong() * 60_000L
+            (if (relearning) State.Relearning else State.Learning) to max(delay, floor)
+        }
+        return card.copy(
+            state = state,
+            step = null,
+            stability = memory.stability,
+            difficulty = memory.difficulty,
+            stabilityFast = memory.stabilityFast,
+            dueAtMillis = reviewedAtMillis + delayMillis,
+            lastReviewAtMillis = reviewedAtMillis,
+        )
+    }
+
+    companion object {
+        const val MillisPerDay: Long = 86_400_000L
+
+        fun fractionalDays(fromMillis: Long, toMillis: Long): Double =
+            max((toMillis - fromMillis).toDouble() / MillisPerDay.toDouble(), 0.0)
+
+        /** Round half to even, like Go's math.RoundToEven and Python's round. */
+        fun roundHalfEven(value: Double): Double {
+            val lower = floor(value)
+            val difference = value - lower
+            return when {
+                difference > 0.5 -> lower + 1.0
+                difference < 0.5 -> lower
+                lower % 2.0 == 0.0 -> lower
+                else -> lower + 1.0
+            }
+        }
+    }
+}
+
+private fun Card.memory7(): Memory7? {
+    val s = stability ?: return null
+    val d = difficulty ?: return null
+    val sf = stabilityFast ?: return null
+    return Memory7(stability = s, difficulty = d, stabilityFast = sf)
+}
