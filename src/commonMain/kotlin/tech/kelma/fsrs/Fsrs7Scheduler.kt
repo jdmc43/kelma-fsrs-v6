@@ -6,8 +6,11 @@ import kotlin.math.min
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/** Kelma's FSRS-7 scheduling policy version (fixture `kelma-fsrs7-policy`). */
-const val Fsrs7PolicyVersion: Int = 1
+/**
+ * Kelma's FSRS-7 scheduling policy version (`kelma-fsrs7-policy`). v2 adds the switch rule
+ * ([Fsrs7Config.switchedAtMillis]); without a switch time it is v1.
+ */
+const val Fsrs7PolicyVersion: Int = 2
 
 /** fsrs-rs v7.0.0 FSRS-7 default parameters. */
 val DefaultParameters7: List<Double> = listOf(
@@ -47,6 +50,9 @@ fun validateParameters7(parameters: List<Double>) {
 /**
  * Every input capable of changing an FSRS-7 schedule. Only the first
  * learning and relearning steps are used, as minimum short-term delays.
+ * [switchedAtMillis] is when the account switched to FSRS-7 (KelmaSync's
+ * `fsrs7_switched_at_ms`; null when unknown, which is policy v1): answers
+ * given before it can't leave a card short-term.
  */
 data class Fsrs7Config(
     val parameters: List<Double>,
@@ -54,6 +60,7 @@ data class Fsrs7Config(
     val learningSteps: List<Duration>,
     val relearningSteps: List<Duration>,
     val maximumIntervalDays: Int,
+    val switchedAtMillis: Long? = null,
 ) {
     companion object {
         fun default(): Fsrs7Config = Fsrs7Config(
@@ -84,7 +91,7 @@ data class Fsrs7Config(
 }
 
 /**
- * FSRS-7 with Kelma's policy (`kelma-fsrs7-policy` v1), identical to
+ * FSRS-7 with Kelma's policy (`kelma-fsrs7-policy` v2), identical to
  * KelmaSync's `Scheduler7`:
  *
  * - memory advances with the elapsed time in fractional days, so same-day
@@ -93,7 +100,11 @@ data class Fsrs7Config(
  *   is in Review and due that many days later;
  * - otherwise it stays short-term (Learning, or Relearning after Review), due
  *   after the model interval in whole minutes but no sooner than the first
- *   learning/relearning step (60 s when there are none).
+ *   learning/relearning step (60 s when there are none);
+ * - except for an answer given before the account switched to FSRS-7 (v2): it
+ *   can't leave the card short-term, so the card is in Review, due one day
+ *   later. Like rescheduling on an algorithm change, replaying old answers
+ *   never puts cards into learning.
  */
 class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
     val config: Fsrs7Config = configuration.validatedCopy()
@@ -119,8 +130,9 @@ class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
         }
         val interval = min(model.interval(memory, config.desiredRetention), config.maximumIntervalDays.toDouble())
         val days = roundHalfEven(interval)
-        val (state, delayMillis) = if (days >= 1.0) {
-            State.Review to days.toLong() * MillisPerDay
+        val beforeSwitch = config.switchedAtMillis?.let { reviewedAtMillis < it } == true
+        val (state, delayMillis) = if (days >= 1.0 || beforeSwitch) {
+            State.Review to max(days.toLong(), 1L) * MillisPerDay
         } else {
             val relearning = card.state == State.Review || card.state == State.Relearning
             val steps = if (relearning) config.relearningSteps else config.learningSteps

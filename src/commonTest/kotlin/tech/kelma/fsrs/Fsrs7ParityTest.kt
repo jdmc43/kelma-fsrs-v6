@@ -38,7 +38,7 @@ class Fsrs7ParityTest {
         assertEquals("47b8a16fd7c670ba25c5a06dfd46609d8d212046", fixture.oracle.releaseCommit)
         assertEquals("BSD-3-Clause", fixture.oracle.license)
         assertEquals("kelma-fsrs7-policy", fixture.policy.name)
-        assertEquals(Fsrs7PolicyVersion, fixture.policy.version)
+        assertEquals(1, fixture.policy.version, "v1 is v2 without a switch time")
         assertEquals(fixture.caseCount, fixture.cases.size)
         assertTrue(fixture.cases.size >= 200 && fixture.modelCases.size >= 400)
         assertEquals(DefaultParameters7, fixture.defaultParameters)
