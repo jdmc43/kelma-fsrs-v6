@@ -102,18 +102,23 @@ Apply action. See [OPTIMIZER_DATASET.md](OPTIMIZER_DATASET.md) and the pinned
 ## FSRS-7
 
 `Scheduler7(Fsrs7Config(...))` schedules with FSRS-7 (fsrs-rs v7.0.0, 34
-parameters, `DefaultParameters7`) under Kelma's policy: memory advances with
-fractional elapsed days, so same-day reviews count; an interval that rounds
-to at least a day is a Review interval; shorter ones stay Learning or
-Relearning, in whole minutes, no sooner than the first (re)learning step.
-With `Fsrs7Config.switchedAtMillis` (when the account switched to FSRS-7,
-KelmaSync's `fsrs7_switched_at_ms`), an answer given before the switch can't
-leave a card short-term: it becomes a Review due one day later (policy v2).
+parameters, `DefaultParameters7`) under Kelma's policy (`kelma-fsrs7-policy`
+v3): memory advances with fractional elapsed days on every answer, so same-day
+reviews count. New and forgotten cards go through the learning and relearning
+steps exactly as under FSRS-6 (`learningStep`, shared with `Scheduler`) and
+graduate to a Review at FSRS-7's interval, at least a day. Without steps,
+FSRS-7 picks short delays itself: an interval that rounds to at least a day is
+a Review interval; shorter ones stay Learning or Relearning, in whole minutes,
+at least 60 s. With `Fsrs7Config.switchedAtMillis` (when the account switched
+to FSRS-7, KelmaSync's `fsrs7_switched_at_ms`), an answer given before the
+switch can't leave a card short-term: it becomes a Review due one day later
+(policy v2). `Fsrs7Config.policyVersion` reproduces v1 and v2.
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
 `Scheduler7` share the `CardScheduler` interface and `replay`. Parity with
 KelmaSync, the web review core, and the Anki add-on is pinned by
-`testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`) and
-`testdata/kelma-fsrs7-policy-v2-vectors.json` (`Fsrs7PolicyV2Test`).
+`testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`),
+`testdata/kelma-fsrs7-policy-v2-vectors.json` and
+`testdata/kelma-fsrs7-policy-v3-vectors.json` (`Fsrs7PolicyTest`).
 
 ## License and provenance
 

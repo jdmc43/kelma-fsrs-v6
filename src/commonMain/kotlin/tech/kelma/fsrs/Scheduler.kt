@@ -104,25 +104,8 @@ class Scheduler(configuration: SchedulerConfig) : CardScheduler {
         val step = checkNotNull(card.step) { "Learning transition requires a step" }
         checkNotNull(card.stability) { "Learning transition requires stability" }
         check(step >= 0) { "Learning step cannot be negative" }
-        if (steps.isEmpty() || (step >= steps.size && rating != Rating.Again)) {
-            return graduate(card)
-        }
-        return when (rating) {
-            Rating.Again -> Transition(card.copy(step = 0), steps[0])
-            Rating.Hard -> when {
-                step == 0 && steps.size == 1 -> Transition(card, steps[0] * 3 / 2)
-                step == 0 && steps.size >= 2 -> Transition(card, (steps[0] + steps[1]) / 2)
-                step < steps.size -> Transition(card, steps[step])
-                else -> error("Learning step $step outside ${steps.size} configured steps")
-            }
-            Rating.Good -> when {
-                step + 1 == steps.size -> graduate(card)
-                step + 1 > steps.size ->
-                    error("Learning step $step outside ${steps.size} configured steps")
-                else -> Transition(card.copy(step = step + 1), steps[step + 1])
-            }
-            Rating.Easy -> graduate(card)
-        }
+        val next = learningStep(step, rating, steps) ?: return graduate(card)
+        return Transition(card.copy(step = next.step), next.delay)
     }
 
     private fun transitionReview(card: Card, rating: Rating): Transition {

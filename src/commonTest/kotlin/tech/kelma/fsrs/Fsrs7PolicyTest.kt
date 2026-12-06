@@ -1,0 +1,174 @@
+package tech.kelma.fsrs
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * kelma-fsrs7-policy v2 (the switch rule) and v3 (the learning steps): the shared vectors from KelmaSync
+ * tools/fsrs7_policy_vectors.
+ */
+class Fsrs7PolicyTest {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val v2: PolicyFixture by lazy { decode(Fsrs7PolicyV2FixtureJson) }
+    private val v3: PolicyFixture by lazy { decode(Fsrs7PolicyV3FixtureJson) }
+
+    private fun decode(text: String): PolicyFixture = json.decodeFromString(PolicyFixture.serializer(), text)
+
+    @Test
+    fun fixturesArePinned() {
+        assertEquals(Fsrs7PolicyV2FixtureSha256, sha256Hex(Fsrs7PolicyV2FixtureJson))
+        assertEquals(Fsrs7PolicyV3FixtureSha256, sha256Hex(Fsrs7PolicyV3FixtureJson))
+        listOf(v2 to 2, v3 to Fsrs7PolicyVersion).forEach { (fixture, version) ->
+            assertEquals("kelma-fsrs7-policy", fixture.policy.name)
+            assertEquals(version, fixture.policy.version)
+            assertEquals(Fsrs7FixtureSha256, fixture.basedOn.sha256)
+            assertEquals(fixture.caseCount, fixture.cases.size)
+            assertTrue(fixture.cases.size >= 500)
+        }
+    }
+
+    @Test
+    fun answersBeforeTheSwitchNeverLeaveACardShortTerm() {
+        assertTrue(replay(v2) { _, _ -> } > 0, "the vectors exercise the switch rule")
+    }
+
+    @Test
+    fun newAndForgottenCardsGoThroughTheSteps() {
+        var stepped = 0
+        replay(v3) { card, _ ->
+            if (card.step != null) stepped++
+        }
+        assertTrue(stepped > 0, "the vectors exercise the learning steps")
+    }
+
+    @Test
+    fun aCardWithoutAStepStartsTheStepsAndShortenedStepsGraduate() {
+        val scheduler = Scheduler7(Fsrs7Config.default())
+        val start = 1_796_000_000_000L
+        val learning = scheduler.review(Card.new(1, start), Rating.Again, start).copy(step = null)
+        val later = start + 60_000L
+        val next = scheduler.review(learning, Rating.Good, later)
+        assertEquals(State.Learning, next.state)
+        assertEquals(1, next.step)
+        assertEquals(later + 10.minutes.inWholeMilliseconds, next.dueAtMillis)
+        assertEquals(State.Review, scheduler.review(learning.copy(step = 5), Rating.Hard, later).state)
+        val again = scheduler.review(learning.copy(step = 5), Rating.Again, later)
+        assertEquals(0, again.step)
+        assertEquals(later + 60_000L, again.dueAtMillis)
+        listOf(0, Fsrs7PolicyVersion + 1).forEach { version ->
+            assertFailsWith<InvalidConfigurationException> {
+                Scheduler7(Fsrs7Config.default().copy(policyVersion = version))
+            }
+        }
+    }
+
+    /** Replays every case under the file's policy; returns the pre-switch answers that became one-day reviews. */
+    private fun replay(fixture: PolicyFixture, check: (Card, PolicyStep) -> Unit): Int {
+        val configurations = fixture.configurations.associateBy { it.id }
+        var converted = 0
+        fixture.cases.forEach { testCase ->
+            val input = configurations.getValue(testCase.configurationId)
+            val scheduler = Scheduler7(
+                Fsrs7Config(
+                    parameters = input.parameters,
+                    desiredRetention = input.desiredRetention,
+                    learningSteps = input.learningStepsSeconds.map { it.seconds },
+                    relearningSteps = input.relearningStepsSeconds.map { it.seconds },
+                    maximumIntervalDays = input.maximumInterval,
+                    switchedAtMillis = testCase.switchedAtMillis,
+                    policyVersion = fixture.policy.version,
+                ),
+            )
+            val events = testCase.reviews.map {
+                ReviewEvent(it.reviewId, testCase.cardId, Rating.valueOf(it.rating), it.reviewedAtMillis)
+            }
+            val results = scheduler.replay(Card.new(testCase.cardId, events.first().reviewedAtMillis), events)
+            assertEquals(testCase.expected.size, results.size, testCase.name)
+            testCase.expected.forEachIndexed { index, expected ->
+                val card = results[index].card
+                val name = "${testCase.name}#$index"
+                assertClose(fixture, expected.memory.stability, card.stability, "$name stability")
+                assertClose(fixture, expected.memory.difficulty, card.difficulty, "$name difficulty")
+                assertClose(fixture, expected.memory.stabilityFast, card.stabilityFast, "$name stabilityFast")
+                assertEquals(expected.state, card.state.name, "$name state")
+                assertEquals(expected.dueAtMillis, card.dueAtMillis, "$name due")
+                if (fixture.policy.version >= 3) assertEquals(expected.step, card.step, "$name step")
+                if (expected.beforeSwitch) {
+                    assertEquals(State.Review, card.state, "$name before the switch")
+                    if (card.dueAtMillis - results[index].event.reviewedAtMillis == Scheduler7.MillisPerDay) converted++
+                }
+                check(card, expected)
+            }
+        }
+        return converted
+    }
+
+    private fun assertClose(fixture: PolicyFixture, expected: Double, actual: Double?, message: String) {
+        val tolerance = max(fixture.tolerance.absolute, abs(expected) * fixture.tolerance.relative)
+        val close = actual != null && actual.isFinite() && abs(actual - expected) <= tolerance
+        assertTrue(close, "$message: $actual vs fsrs-rs $expected")
+    }
+}
+
+@Serializable
+private data class PolicyFixture(
+    val policy: PolicyName,
+    val basedOn: PolicySource,
+    val tolerance: PolicyTolerance,
+    val configurations: List<PolicyConfig>,
+    val caseCount: Int,
+    val cases: List<PolicyCase>,
+)
+
+@Serializable
+private data class PolicyName(val name: String, val version: Int)
+
+@Serializable
+private data class PolicySource(val file: String, val sha256: String)
+
+@Serializable
+private data class PolicyTolerance(val relative: Double, val absolute: Double)
+
+@Serializable
+private data class PolicyConfig(
+    val id: String,
+    val parameters: List<Double>,
+    val desiredRetention: Double,
+    val maximumInterval: Int,
+    val learningStepsSeconds: List<Long>,
+    val relearningStepsSeconds: List<Long>,
+)
+
+@Serializable
+private data class PolicyMemory(val stability: Double, val difficulty: Double, val stabilityFast: Double)
+
+@Serializable
+private data class PolicyReview(val reviewId: Long, val reviewedAtMillis: Long, val rating: String)
+
+@Serializable
+private data class PolicyStep(
+    val reviewId: Long,
+    val beforeSwitch: Boolean = false,
+    val memory: PolicyMemory,
+    val state: String,
+    val step: Int? = null,
+    val dueAtMillis: Long,
+)
+
+@Serializable
+private data class PolicyCase(
+    val name: String,
+    val configurationId: String,
+    val cardId: Long,
+    val switchedAtMillis: Long? = null,
+    val reviews: List<PolicyReview>,
+    val expected: List<PolicyStep>,
+)
