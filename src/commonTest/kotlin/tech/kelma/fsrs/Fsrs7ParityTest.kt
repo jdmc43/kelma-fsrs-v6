@@ -24,6 +24,8 @@ class Fsrs7ParityTest {
                     learningSteps = input.learningStepsSeconds.map { it.seconds },
                     relearningSteps = input.relearningStepsSeconds.map { it.seconds },
                     maximumIntervalDays = input.maximumInterval,
+                    // The fsrs-rs trajectories pin policy v1 (v2 without a switch time).
+                    policyVersion = 1,
                 ),
             )
         }

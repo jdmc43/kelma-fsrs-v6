@@ -8,9 +8,10 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Kelma's FSRS-7 scheduling policy version (`kelma-fsrs7-policy`). v2 adds the switch rule
- * ([Fsrs7Config.switchedAtMillis]); without a switch time it is v1.
+ * ([Fsrs7Config.switchedAtMillis]; without a switch time it is v1), v3 the learning steps.
+ * [Fsrs7Config.policyVersion] reproduces v1 and v2.
  */
-const val Fsrs7PolicyVersion: Int = 2
+const val Fsrs7PolicyVersion: Int = 3
 
 /** fsrs-rs v7.0.0 FSRS-7 default parameters. */
 val DefaultParameters7: List<Double> = listOf(
@@ -48,11 +49,11 @@ fun validateParameters7(parameters: List<Double>) {
 }
 
 /**
- * Every input capable of changing an FSRS-7 schedule. Only the first
- * learning and relearning steps are used, as minimum short-term delays.
- * [switchedAtMillis] is when the account switched to FSRS-7 (KelmaSync's
- * `fsrs7_switched_at_ms`; null when unknown, which is policy v1): answers
- * given before it can't leave a card short-term.
+ * Every input capable of changing an FSRS-7 schedule. [switchedAtMillis] is
+ * when the account switched to FSRS-7 (KelmaSync's `fsrs7_switched_at_ms`;
+ * null when unknown): answers given before it can't leave a card short-term.
+ * [policyVersion] reproduces an older `kelma-fsrs7-policy`: 1 and 2 use the
+ * first learning and relearning steps only as minimum short-term delays.
  */
 data class Fsrs7Config(
     val parameters: List<Double>,
@@ -61,6 +62,7 @@ data class Fsrs7Config(
     val relearningSteps: List<Duration>,
     val maximumIntervalDays: Int,
     val switchedAtMillis: Long? = null,
+    val policyVersion: Int = Fsrs7PolicyVersion,
 ) {
     companion object {
         fun default(): Fsrs7Config = Fsrs7Config(
@@ -74,6 +76,9 @@ data class Fsrs7Config(
 
     internal fun validatedCopy(): Fsrs7Config {
         validateParameters7(parameters)
+        if (policyVersion !in 1..Fsrs7PolicyVersion) {
+            throw InvalidConfigurationException("Unknown FSRS-7 policy v$policyVersion")
+        }
         // Retention, steps, and maximum interval follow the FSRS-6 rules.
         SchedulerConfig(
             parameters = DefaultParameters,
@@ -91,20 +96,23 @@ data class Fsrs7Config(
 }
 
 /**
- * FSRS-7 with Kelma's policy (`kelma-fsrs7-policy` v2), identical to
+ * FSRS-7 with Kelma's policy (`kelma-fsrs7-policy` v3), identical to
  * KelmaSync's `Scheduler7`:
  *
- * - memory advances with the elapsed time in fractional days, so same-day
- *   reviews update memory like long-term ones;
- * - if the model interval rounds (half to even) to at least one day the card
- *   is in Review and due that many days later;
- * - otherwise it stays short-term (Learning, or Relearning after Review), due
- *   after the model interval in whole minutes but no sooner than the first
- *   learning/relearning step (60 s when there are none);
- * - except for an answer given before the account switched to FSRS-7 (v2): it
- *   can't leave the card short-term, so the card is in Review, due one day
- *   later. Like rescheduling on an algorithm change, replaying old answers
- *   never puts cards into learning.
+ * - memory advances with the elapsed time in fractional days on every answer,
+ *   so same-day reviews update memory like long-term ones;
+ * - new and forgotten cards go through the learning and relearning steps,
+ *   exactly as under FSRS-6 ([learningStep]); a card that leaves its steps,
+ *   and a review answered Hard, Good or Easy, is a Review due after the model
+ *   interval rounded (half to even) to whole days, at least one;
+ * - with no steps for its phase, FSRS-7 picks short delays itself: an interval
+ *   that rounds to at least a day is a Review interval, a shorter one keeps
+ *   the card short-term (Learning, or Relearning after Review), due after the
+ *   model interval in whole minutes, at least 60 s;
+ * - an answer given before the account switched to FSRS-7 (v2) can't leave the
+ *   card short-term: it is a Review, due one day later at least. Like
+ *   rescheduling on an algorithm change, replaying old answers never puts
+ *   cards into learning.
  */
 class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
     val config: Fsrs7Config = configuration.validatedCopy()
@@ -130,26 +138,42 @@ class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
         }
         val interval = min(model.interval(memory, config.desiredRetention), config.maximumIntervalDays.toDouble())
         val days = roundHalfEven(interval)
-        val beforeSwitch = config.switchedAtMillis?.let { reviewedAtMillis < it } == true
-        val (state, delayMillis) = if (days >= 1.0 || beforeSwitch) {
-            State.Review to max(days.toLong(), 1L) * MillisPerDay
-        } else {
-            val relearning = card.state == State.Review || card.state == State.Relearning
-            val steps = if (relearning) config.relearningSteps else config.learningSteps
-            val floor = steps.firstOrNull()?.inWholeMilliseconds ?: 60_000L
-            val delay = roundHalfEven(interval * 1440.0).toLong() * 60_000L
-            (if (relearning) State.Relearning else State.Learning) to max(delay, floor)
+        val relearning = card.state == State.Review || card.state == State.Relearning
+        val steps = if (relearning) config.relearningSteps else config.learningSteps
+        val graduated = Placement(State.Review, null, max(days.toLong(), 1L) * MillisPerDay)
+        val placement = when {
+            config.switchedAtMillis?.let { reviewedAtMillis < it } == true -> graduated
+            steps.isNotEmpty() && config.policyVersion >= 3 -> stepThrough(card, rating, steps, graduated)
+            days >= 1.0 -> graduated
+            else -> {
+                // Policy v1 and v2 use the first step as the floor; v3 gets here only without steps.
+                val floor = steps.firstOrNull()?.inWholeMilliseconds ?: 60_000L
+                val delay = roundHalfEven(interval * 1440.0).toLong() * 60_000L
+                Placement(if (relearning) State.Relearning else State.Learning, null, max(delay, floor))
+            }
         }
         return card.copy(
-            state = state,
-            step = null,
+            state = placement.state,
+            step = placement.step,
             stability = memory.stability,
             difficulty = memory.difficulty,
             stabilityFast = memory.stabilityFast,
-            dueAtMillis = reviewedAtMillis + delayMillis,
+            dueAtMillis = reviewedAtMillis + placement.delayMillis,
             lastReviewAtMillis = reviewedAtMillis,
         )
     }
+
+    /** Policy v3's steps for the answered [card]; a card without a step starts them. */
+    private fun stepThrough(card: Card, rating: Rating, steps: List<Duration>, graduated: Placement): Placement {
+        if (card.state == State.Review) {
+            if (rating != Rating.Again) return graduated
+            return Placement(State.Relearning, 0, steps[0].inWholeMilliseconds)
+        }
+        val next = learningStep(card.step ?: 0, rating, steps) ?: return graduated
+        return Placement(card.state, next.step, next.delay.inWholeMilliseconds)
+    }
+
+    private data class Placement(val state: State, val step: Int?, val delayMillis: Long)
 
     companion object {
         const val MillisPerDay: Long = 86_400_000L

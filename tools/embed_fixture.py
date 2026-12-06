@@ -20,6 +20,9 @@ FIXTURES = (
     # tools/fsrs7_policy_vectors from the fsrs-rs 7.0.0 trajectories.
     ("kelma-fsrs7-policy-v2-vectors.json", "Fsrs7PolicyV2FixtureData.kt", "Fsrs7PolicyV2Fixture",
      "c7f44aaceba0eb8efa9909e7d5811c2370c36c19b5efdc19712994552c3f735e"),
+    # kelma-fsrs7-policy v3 (the learning steps), from the same generator.
+    ("kelma-fsrs7-policy-v3-vectors.json", "Fsrs7PolicyV3FixtureData.kt", "Fsrs7PolicyV3Fixture",
+     "4a137ea203057c5e10261e7b782019016d785259d60e040f1bc4fe0b3e5f059b"),
 )
 CHUNK_SIZE = 12_000
 
