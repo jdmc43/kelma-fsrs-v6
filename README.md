@@ -106,10 +106,14 @@ parameters, `DefaultParameters7`) under Kelma's policy: memory advances with
 fractional elapsed days, so same-day reviews count; an interval that rounds
 to at least a day is a Review interval; shorter ones stay Learning or
 Relearning, in whole minutes, no sooner than the first (re)learning step.
+With `Fsrs7Config.switchedAtMillis` (when the account switched to FSRS-7,
+KelmaSync's `fsrs7_switched_at_ms`), an answer given before the switch can't
+leave a card short-term: it becomes a Review due one day later (policy v2).
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
 `Scheduler7` share the `CardScheduler` interface and `replay`. Parity with
 KelmaSync, the web review core, and the Anki add-on is pinned by
-`testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`).
+`testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`) and
+`testdata/kelma-fsrs7-policy-v2-vectors.json` (`Fsrs7PolicyV2Test`).
 
 ## License and provenance
 
