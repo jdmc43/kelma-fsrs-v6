@@ -12,13 +12,14 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * kelma-fsrs7-policy v2 (the switch rule) and v3 (the learning steps): the shared vectors from KelmaSync
- * tools/fsrs7_policy_vectors.
+ * kelma-fsrs7-policy v2 (the switch rule), v3 (the learning steps) and v4 (spreading due dates): the shared vectors
+ * from KelmaSync tools/fsrs7_policy_vectors.
  */
 class Fsrs7PolicyTest {
     private val json = Json { ignoreUnknownKeys = true }
     private val v2: PolicyFixture by lazy { decode(Fsrs7PolicyV2FixtureJson) }
     private val v3: PolicyFixture by lazy { decode(Fsrs7PolicyV3FixtureJson) }
+    private val v4: PolicyFixture by lazy { decode(Fsrs7PolicyV4FixtureJson) }
 
     private fun decode(text: String): PolicyFixture = json.decodeFromString(PolicyFixture.serializer(), text)
 
@@ -26,7 +27,8 @@ class Fsrs7PolicyTest {
     fun fixturesArePinned() {
         assertEquals(Fsrs7PolicyV2FixtureSha256, sha256Hex(Fsrs7PolicyV2FixtureJson))
         assertEquals(Fsrs7PolicyV3FixtureSha256, sha256Hex(Fsrs7PolicyV3FixtureJson))
-        listOf(v2 to 2, v3 to Fsrs7PolicyVersion).forEach { (fixture, version) ->
+        assertEquals(Fsrs7PolicyV4FixtureSha256, sha256Hex(Fsrs7PolicyV4FixtureJson))
+        listOf(v2 to 2, v3 to 3, v4 to Fsrs7PolicyVersion).forEach { (fixture, version) ->
             assertEquals("kelma-fsrs7-policy", fixture.policy.name)
             assertEquals(version, fixture.policy.version)
             assertEquals(Fsrs7FixtureSha256, fixture.basedOn.sha256)
@@ -47,6 +49,27 @@ class Fsrs7PolicyTest {
             if (card.step != null) stepped++
         }
         assertTrue(stepped > 0, "the vectors exercise the learning steps")
+    }
+
+    @Test
+    fun spreadingDueDatesSpreadsTheAnswersGivenSinceItWasTurnedOn() {
+        var stepped = 0
+        replay(v4) { card, _ -> if (card.step != null) stepped++ }
+        assertTrue(stepped > 0)
+    }
+
+    @Test
+    fun theSpreadStaysInRangeLeavesShortIntervalsAloneAndDependsOnlyOnThePreviousAnswer() {
+        assertEquals(2, fuzzedDays(2, 36_500, 123L))
+        val seen = mutableSetOf<Int>()
+        for (previous in 1_735_689_600_000L until 1_735_689_600_200L) {
+            val days = fuzzedDays(30, 36_500, previous)
+            assertTrue(days in 27..33, "30 days spread to $days")
+            assertEquals(days, fuzzedDays(30, 36_500, previous))
+            seen += days
+        }
+        assertTrue(seen.size >= 5)
+        assertTrue(fuzzedDays(400, 365, 7L) <= 365)
     }
 
     @Test
@@ -85,6 +108,7 @@ class Fsrs7PolicyTest {
                     maximumIntervalDays = input.maximumInterval,
                     switchedAtMillis = testCase.switchedAtMillis,
                     policyVersion = fixture.policy.version,
+                    fuzzSinceMillis = testCase.fuzzSinceMillis,
                 ),
             )
             val events = testCase.reviews.map {
@@ -169,6 +193,7 @@ private data class PolicyCase(
     val configurationId: String,
     val cardId: Long,
     val switchedAtMillis: Long? = null,
+    val fuzzSinceMillis: Long? = null,
     val reviews: List<PolicyReview>,
     val expected: List<PolicyStep>,
 )
