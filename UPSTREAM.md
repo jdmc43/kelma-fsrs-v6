@@ -79,8 +79,9 @@ curve, stability and difficulty updates, Newton/bisection interval) and the
 review step of `src/model.rs`; default parameters and bounds come from
 `src/inference_v7.rs` and `src/parameter_clipper_v7.rs`. Out-of-bounds
 parameters are rejected rather than clipped. `Scheduler7` adds Kelma's
-scheduling policy (`kelma-fsrs7-policy` v3: v1, the switch rule of v2, and
-the learning steps), identical to KelmaSync's Go `Scheduler7`.
+scheduling policy (`kelma-fsrs7-policy` v4: v1, the switch rule of v2, the
+learning steps of v3, and v4's spread of due dates), identical to KelmaSync's
+Go `Scheduler7`.
 
 `testdata/fsrs-rs-7.0.0-vectors.json` (SHA-256
 `49a2cc0a00547d6ae6fbfef8d717023144991dd0bf3e869f58e08e61f387176a`) is
@@ -93,7 +94,9 @@ common (JVM and Native) tests.
 `c7f44aaceba0eb8efa9909e7d5811c2370c36c19b5efdc19712994552c3f735e`) pins the
 switch rule and `testdata/kelma-fsrs7-policy-v3-vectors.json` (SHA-256
 `4a137ea203057c5e10261e7b782019016d785259d60e040f1bc4fe0b3e5f059b`) the
-learning steps. KelmaSync `tools/fsrs7_policy_vectors` generates both from the
+learning steps, and `testdata/kelma-fsrs7-policy-v4-vectors.json` (SHA-256
+`4fd6c225290138f2482b9ad9b128d753bbddec0b378338b9ca15413d71c70240`) the
+spread of due dates. KelmaSync `tools/fsrs7_policy_vectors` generates them from the
 fsrs-rs trajectories above (fsrs-rs's memory and intervals, Kelma's states,
 steps and due times), and they are committed byte-identical in the same
 repositories.
