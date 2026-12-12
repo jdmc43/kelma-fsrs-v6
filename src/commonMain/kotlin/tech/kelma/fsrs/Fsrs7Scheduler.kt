@@ -8,10 +8,10 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Kelma's FSRS-7 scheduling policy version (`kelma-fsrs7-policy`). v2 adds the switch rule
- * ([Fsrs7Config.switchedAtMillis]; without a switch time it is v1), v3 the learning steps.
- * [Fsrs7Config.policyVersion] reproduces v1 and v2.
+ * ([Fsrs7Config.switchedAtMillis]; without a switch time it is v1), v3 the learning steps, v4 spreading due
+ * dates ([Fsrs7Config.fuzzSinceMillis]). [Fsrs7Config.policyVersion] reproduces the older ones.
  */
-const val Fsrs7PolicyVersion: Int = 3
+const val Fsrs7PolicyVersion: Int = 4
 
 /** fsrs-rs v7.0.0 FSRS-7 default parameters. */
 val DefaultParameters7: List<Double> = listOf(
@@ -52,8 +52,12 @@ fun validateParameters7(parameters: List<Double>) {
  * Every input capable of changing an FSRS-7 schedule. [switchedAtMillis] is
  * when the account switched to FSRS-7 (KelmaSync's `fsrs7_switched_at_ms`;
  * null when unknown): answers given before it can't leave a card short-term.
+ * [fuzzSinceMillis] is when the account turned "Spread out due dates" on
+ * (KelmaSync's `fuzzing_since_ms`; null when off): policy v4 spreads the
+ * Review intervals of answers given since then ([fuzzedDays]).
  * [policyVersion] reproduces an older `kelma-fsrs7-policy`: 1 and 2 use the
- * first learning and relearning steps only as minimum short-term delays.
+ * first learning and relearning steps only as minimum short-term delays; 3 has
+ * no fuzz.
  */
 data class Fsrs7Config(
     val parameters: List<Double>,
@@ -63,6 +67,7 @@ data class Fsrs7Config(
     val maximumIntervalDays: Int,
     val switchedAtMillis: Long? = null,
     val policyVersion: Int = Fsrs7PolicyVersion,
+    val fuzzSinceMillis: Long? = null,
 ) {
     companion object {
         fun default(): Fsrs7Config = Fsrs7Config(
@@ -112,7 +117,11 @@ data class Fsrs7Config(
  * - an answer given before the account switched to FSRS-7 (v2) can't leave the
  *   card short-term: it is a Review, due one day later at least. Like
  *   rescheduling on an algorithm change, replaying old answers never puts
- *   cards into learning.
+ *   cards into learning;
+ * - with "Spread out due dates" on (v4, [Fsrs7Config.fuzzSinceMillis]), an
+ *   answer given since then that makes the card a Review is due after
+ *   [fuzzedDays] of its whole days, so cards learned together stop coming back
+ *   together.
  */
 class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
     val config: Fsrs7Config = configuration.validatedCopy()
@@ -152,16 +161,26 @@ class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
                 Placement(if (relearning) State.Relearning else State.Learning, null, max(delay, floor))
             }
         }
+        val delayMillis = if (placement.state == State.Review && fuzzes(reviewedAtMillis)) {
+            val wholeDays = (placement.delayMillis / MillisPerDay).toInt()
+            fuzzedDays(wholeDays, config.maximumIntervalDays, card.lastReviewAtMillis ?: 0L).toLong() * MillisPerDay
+        } else {
+            placement.delayMillis
+        }
         return card.copy(
             state = placement.state,
             step = placement.step,
             stability = memory.stability,
             difficulty = memory.difficulty,
             stabilityFast = memory.stabilityFast,
-            dueAtMillis = reviewedAtMillis + placement.delayMillis,
+            dueAtMillis = reviewedAtMillis + delayMillis,
             lastReviewAtMillis = reviewedAtMillis,
         )
     }
+
+    /** Whether policy v4 spreads an answer given at [reviewedAtMillis]. */
+    private fun fuzzes(reviewedAtMillis: Long): Boolean =
+        config.policyVersion >= 4 && config.fuzzSinceMillis?.let { reviewedAtMillis >= it } == true
 
     /** Policy v3's steps for the answered [card]; a card without a step starts them. */
     private fun stepThrough(card: Card, rating: Rating, steps: List<Duration>, graduated: Placement): Placement {
@@ -200,4 +219,30 @@ private fun Card.memory7(): Memory7? {
     val d = difficulty ?: return null
     val sf = stabilityFast ?: return null
     return Memory7(stability = s, difficulty = d, stabilityFast = sf)
+}
+
+/**
+ * Policy v4's spread of a Review interval of [days] whole days, as every port computes it (the apps agree to the
+ * day): the standard FSRS ranges (±15% up to a week, ±10% to 20 days, ±5% beyond, plus a day) and a draw seeded with
+ * the card's previous answer (epoch ms; 0 for its first), known before the answer, so the answer buttons show the
+ * exact interval.
+ */
+fun fuzzedDays(days: Int, maximumIntervalDays: Int, previousAnswerMillis: Long): Int {
+    if (days < 3) return days
+    val d = days.toDouble()
+    val delta = 1.0 + 0.15 * max(min(d, 7.0) - 2.5, 0.0) + 0.10 * max(min(d, 20.0) - 7.0, 0.0) +
+        0.05 * max(d - 20.0, 0.0)
+    var low = max(2, floor(d - delta + 0.5).toInt())
+    val high = min(floor(d + delta + 0.5).toInt(), maximumIntervalDays)
+    low = min(low, high)
+    val unit = (splitmix64(previousAnswerMillis.toULong()) shr 11).toLong().toDouble() / (1L shl 53).toDouble()
+    return low + floor(unit * (high - low + 1)).toInt()
+}
+
+/** SplitMix64 (one step), modulo 2^64. */
+private fun splitmix64(value: ULong): ULong {
+    var z = value + 0x9E3779B97F4A7C15uL
+    z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9uL
+    z = (z xor (z shr 27)) * 0x94D049BB133111EBuL
+    return z xor (z shr 31)
 }

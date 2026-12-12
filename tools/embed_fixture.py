@@ -23,6 +23,9 @@ FIXTURES = (
     # kelma-fsrs7-policy v3 (the learning steps), from the same generator.
     ("kelma-fsrs7-policy-v3-vectors.json", "Fsrs7PolicyV3FixtureData.kt", "Fsrs7PolicyV3Fixture",
      "4a137ea203057c5e10261e7b782019016d785259d60e040f1bc4fe0b3e5f059b"),
+    # kelma-fsrs7-policy v4 (spreading due dates), from the same generator.
+    ("kelma-fsrs7-policy-v4-vectors.json", "Fsrs7PolicyV4FixtureData.kt", "Fsrs7PolicyV4Fixture",
+     "4fd6c225290138f2482b9ad9b128d753bbddec0b378338b9ca15413d71c70240"),
 )
 CHUNK_SIZE = 12_000
 

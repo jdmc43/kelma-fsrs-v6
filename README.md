@@ -20,7 +20,7 @@ The scheduling behavior follows `py-fsrs==6.3.1`:
 - short-term scheduling enabled;
 - deterministic replay ordered by review timestamp and immutable review ID;
 - identical duplicate reviews ignored and conflicting duplicate IDs rejected;
-- fuzzing rejected until a separately validated deterministic contract exists.
+- FSRS-6 fuzzing rejected; FSRS-7 spreads due dates deterministically (`kelma-fsrs7-policy` v4, below).
 
 The committed oracle contains 705 trajectories and has SHA-256:
 
@@ -103,7 +103,7 @@ Apply action. See [OPTIMIZER_DATASET.md](OPTIMIZER_DATASET.md) and the pinned
 
 `Scheduler7(Fsrs7Config(...))` schedules with FSRS-7 (fsrs-rs v7.0.0, 34
 parameters, `DefaultParameters7`) under Kelma's policy (`kelma-fsrs7-policy`
-v3): memory advances with fractional elapsed days on every answer, so same-day
+v4): memory advances with fractional elapsed days on every answer, so same-day
 reviews count. New and forgotten cards go through the learning and relearning
 steps exactly as under FSRS-6 (`learningStep`, shared with `Scheduler`) and
 graduate to a Review at FSRS-7's interval, at least a day. Without steps,
@@ -112,13 +112,19 @@ a Review interval; shorter ones stay Learning or Relearning, in whole minutes,
 at least 60 s. With `Fsrs7Config.switchedAtMillis` (when the account switched
 to FSRS-7, KelmaSync's `fsrs7_switched_at_ms`), an answer given before the
 switch can't leave a card short-term: it becomes a Review due one day later
-(policy v2). `Fsrs7Config.policyVersion` reproduces v1 and v2.
+(policy v2). With `Fsrs7Config.fuzzSinceMillis` (when the account turned
+"Spread out due dates" on, KelmaSync's `fuzzing_since_ms`), an answer given
+since then that makes the card a Review is due after `fuzzedDays` of its whole
+days: the standard FSRS ranges and a draw seeded with the card's previous
+answer, so every app agrees to the day (policy v4).
+`Fsrs7Config.policyVersion` reproduces v1-v3.
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
 `Scheduler7` share the `CardScheduler` interface and `replay`. Parity with
 KelmaSync, the web review core, and the Anki add-on is pinned by
 `testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`),
-`testdata/kelma-fsrs7-policy-v2-vectors.json` and
-`testdata/kelma-fsrs7-policy-v3-vectors.json` (`Fsrs7PolicyTest`).
+`testdata/kelma-fsrs7-policy-v2-vectors.json`,
+`testdata/kelma-fsrs7-policy-v3-vectors.json` and
+`testdata/kelma-fsrs7-policy-v4-vectors.json` (`Fsrs7PolicyTest`).
 
 ## License and provenance
 
