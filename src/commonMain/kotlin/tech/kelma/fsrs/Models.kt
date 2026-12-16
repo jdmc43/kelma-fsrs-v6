@@ -33,6 +33,11 @@ data class Card(
     val lastReviewAtMillis: Long?,
     /** FSRS-7's fast memory trace. FSRS-6 never sets it. */
     val stabilityFast: Double? = null,
+    /**
+     * The Agains of the card's current learning or relearning run given while spaced retries were on
+     * (kelma-fsrs7-policy v5); 0 otherwise, and whenever the card is a Review.
+     */
+    val againsInRun: Int = 0,
 ) {
     companion object {
         fun new(id: Long, dueAtMillis: Long): Card = Card(
