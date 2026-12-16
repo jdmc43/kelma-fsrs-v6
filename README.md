@@ -116,15 +116,21 @@ switch can't leave a card short-term: it becomes a Review due one day later
 "Spread out due dates" on, KelmaSync's `fuzzing_since_ms`), an answer given
 since then that makes the card a Review is due after `fuzzedDays` of its whole
 days: the standard FSRS ranges and a draw seeded with the card's previous
-answer, so every app agrees to the day (policy v4).
-`Fsrs7Config.policyVersion` reproduces v1-v3.
+answer, so every app agrees to the day (policy v4). With
+`Fsrs7Config.spacedRetriesSinceMillis` (when the account turned "Wait longer
+after repeated Agains" on, KelmaSync's `spaced_retries_since_ms`), a learning
+or relearning run's second Again given since then waits at least 10 minutes,
+its third at least an hour, and its fourth ends the run: a Review due a day
+later (policy v5; `Card.againsInRun` counts them).
+`Fsrs7Config.policyVersion` reproduces v1-v4.
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
 `Scheduler7` share the `CardScheduler` interface and `replay`. Parity with
 KelmaSync, the web review core, and the Anki add-on is pinned by
 `testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`),
 `testdata/kelma-fsrs7-policy-v2-vectors.json`,
-`testdata/kelma-fsrs7-policy-v3-vectors.json` and
-`testdata/kelma-fsrs7-policy-v4-vectors.json` (`Fsrs7PolicyTest`).
+`testdata/kelma-fsrs7-policy-v3-vectors.json`,
+`testdata/kelma-fsrs7-policy-v4-vectors.json` and
+`testdata/kelma-fsrs7-policy-v5-vectors.json` (`Fsrs7PolicyTest`).
 
 ## License and provenance
 

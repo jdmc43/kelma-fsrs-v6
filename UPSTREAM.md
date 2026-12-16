@@ -96,7 +96,9 @@ switch rule and `testdata/kelma-fsrs7-policy-v3-vectors.json` (SHA-256
 `4a137ea203057c5e10261e7b782019016d785259d60e040f1bc4fe0b3e5f059b`) the
 learning steps, and `testdata/kelma-fsrs7-policy-v4-vectors.json` (SHA-256
 `4fd6c225290138f2482b9ad9b128d753bbddec0b378338b9ca15413d71c70240`) the
-spread of due dates. KelmaSync `tools/fsrs7_policy_vectors` generates them from the
+spread of due dates, and `testdata/kelma-fsrs7-policy-v5-vectors.json` (SHA-256
+`58dfa26d975155ec619c97e0a81119eb96c6f5af7fb4ba2381e30c645bfef1f9`) the spaced
+retries. KelmaSync `tools/fsrs7_policy_vectors` generates them from the
 fsrs-rs trajectories above (fsrs-rs's memory and intervals, Kelma's states,
 steps and due times), and they are committed byte-identical in the same
 repositories.
