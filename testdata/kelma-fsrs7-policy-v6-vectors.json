@@ -1296,7 +1296,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.762948e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -1486,7 +1486,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.762948e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -23228,7 +23228,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735692300000,
+          "dueAtMillis": 1735691700000,
           "intervalDays": 5.1891175e-06,
           "memory": {
             "difficulty": 9.324173,
@@ -23418,7 +23418,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735692300000,
+          "dueAtMillis": 1735691700000,
           "intervalDays": 5.1891175e-06,
           "memory": {
             "difficulty": 9.324173,
@@ -32392,7 +32392,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 8.011202e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -32582,7 +32582,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 8.011202e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -44361,7 +44361,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 6.346524e-08,
           "memory": {
             "difficulty": 9.407039,
@@ -44551,7 +44551,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 6.346524e-08,
           "memory": {
             "difficulty": 9.407039,
@@ -58145,7 +58145,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.00630135e-08,
           "memory": {
             "difficulty": 9.407039,
@@ -58335,7 +58335,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.00630135e-08,
           "memory": {
             "difficulty": 9.407039,
@@ -62165,7 +62165,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1737021824236,
+          "dueAtMillis": 1737021224236,
           "intervalDays": 4.691644e-06,
           "memory": {
             "difficulty": 9.863118,
@@ -62178,7 +62178,7 @@
         },
         {
           "againsInRun": 4,
-          "dueAtMillis": 1737023588984,
+          "dueAtMillis": 1737022988984,
           "intervalDays": 4.1834835e-07,
           "memory": {
             "difficulty": 9.86127,
@@ -62517,7 +62517,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1737021824236,
+          "dueAtMillis": 1737021224236,
           "intervalDays": 4.691644e-06,
           "memory": {
             "difficulty": 9.863118,
@@ -62530,7 +62530,7 @@
         },
         {
           "againsInRun": 4,
-          "dueAtMillis": 1737023588984,
+          "dueAtMillis": 1737022988984,
           "intervalDays": 4.1834835e-07,
           "memory": {
             "difficulty": 9.86127,
@@ -62898,7 +62898,7 @@
         {
           "againsInRun": 3,
           "beforeSwitch": false,
-          "dueAtMillis": 1737023588984,
+          "dueAtMillis": 1737022988984,
           "intervalDays": 4.1834835e-07,
           "memory": {
             "difficulty": 9.86127,
@@ -69985,7 +69985,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1746109505217,
+          "dueAtMillis": 1746108905217,
           "intervalDays": 4.3718032e-08,
           "memory": {
             "difficulty": 9.850419,
@@ -70427,7 +70427,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1746109505217,
+          "dueAtMillis": 1746108905217,
           "intervalDays": 4.3718032e-08,
           "memory": {
             "difficulty": 9.850419,
@@ -72479,7 +72479,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.762948e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -72669,7 +72669,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 1.762948e-07,
           "memory": {
             "difficulty": 9.407039,
@@ -100597,7 +100597,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735692000000,
+          "dueAtMillis": 1735691400000,
           "intervalDays": 2.569218e-07,
           "memory": {
             "difficulty": 9.2968,
@@ -100787,7 +100787,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735692000000,
+          "dueAtMillis": 1735691400000,
           "intervalDays": 2.569218e-07,
           "memory": {
             "difficulty": 9.2968,
@@ -113006,7 +113006,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 3.0315313e-08,
           "memory": {
             "difficulty": 8.808465,
@@ -113196,7 +113196,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 3.0315313e-08,
           "memory": {
             "difficulty": 8.808465,
@@ -117724,7 +117724,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1854819791220,
+          "dueAtMillis": 1854819191220,
           "intervalDays": 0.0003287923,
           "memory": {
             "difficulty": 9.549775,
@@ -117860,7 +117860,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1854819791220,
+          "dueAtMillis": 1854819191220,
           "intervalDays": 0.0003287923,
           "memory": {
             "difficulty": 9.549775,
@@ -124975,7 +124975,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 9.632288e-07,
           "memory": {
             "difficulty": 8.890272,
@@ -125165,7 +125165,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 9.632288e-07,
           "memory": {
             "difficulty": 8.890272,
@@ -139034,7 +139034,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 6.1150854e-07,
           "memory": {
             "difficulty": 9.644792,
@@ -139224,7 +139224,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 6.1150854e-07,
           "memory": {
             "difficulty": 9.644792,
@@ -150489,7 +150489,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1813377734175,
+          "dueAtMillis": 1813377134175,
           "intervalDays": 0.00023869831,
           "memory": {
             "difficulty": 9.806299,
@@ -150967,7 +150967,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1813377734175,
+          "dueAtMillis": 1813377134175,
           "intervalDays": 0.00023869831,
           "memory": {
             "difficulty": 9.806299,
@@ -154523,7 +154523,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 4.5361276e-06,
           "memory": {
             "difficulty": 9.496898,
@@ -154713,7 +154713,7 @@
         },
         {
           "againsInRun": 3,
-          "dueAtMillis": 1735691520000,
+          "dueAtMillis": 1735690920000,
           "intervalDays": 4.5361276e-06,
           "memory": {
             "difficulty": 9.496898,
@@ -165684,7 +165684,7 @@
       "u = (splitmix64(seed) >> 11) / 2^53 in [0, 1), where seed is the card's previous answer's reviewedAtMillis (0 for its first answer) as an unsigned 64-bit integer and splitmix64(x): z = x + 0x9E3779B97F4A7C15; z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) * 0x94D049BB133111EB; return z ^ (z >> 31), all modulo 2^64. The seed is known before the answer, so the interval shown on the answer button is the one the card gets.",
       "Policy v5 (spaced retries): with spacedRetriesSinceMillis set (the account turned 'Wait longer after repeated Agains' on then), the card carries againsInRun: the number of Agains of its current learning or relearning run given with reviewedAtMillis >= spacedRetriesSinceMillis. A run starts with a new card's first answer or a Review card's Again (that Again counts), and ends when the card becomes a Review (againsInRun = 0).",
       "Policy v5, an Again at or after spacedRetriesSinceMillis on a Learning or Relearning card in a phase with steps (the v3 step rule applies first; v5 changes only the result): n = againsInRun + 1. n == 1: unchanged (step 0, delay S[0]). n == 2: delay max(S[0], 600 s). n == 3: delay max(S[0], 3600 s). n >= 4: the run ends: Review, step null, againsInRun 0, due = reviewedAt + 86400000 ms (memory unchanged; v4's fuzz leaves one day alone). A Review card answered Again at or after spacedRetriesSinceMillis becomes Relearning as in v3 with againsInRun 1. Without spacedRetriesSinceMillis, or for earlier answers, v5 is v4 (againsInRun stays 0).",
-      "Policy v6 (spaced retries, the run kept): as v5, except n >= 3 waits max(S[0], 1800 s) and no Again ends the run: the card stays Learning or Relearning, its step 0, againsInRun n. v6 without spacedRetriesSinceMillis is v4."
+      "Policy v6 (spaced retries, the run kept): as v5, except n >= 3 waits max(S[0], 1200 s) and no Again ends the run: the card stays Learning or Relearning, its step 0, againsInRun n. v6 without spacedRetriesSinceMillis is v4."
     ],
     "version": 6
   },

@@ -120,7 +120,7 @@ answer, so every app agrees to the day (policy v4). With
 `Fsrs7Config.spacedRetriesSinceMillis` (when the account turned "Wait longer
 after repeated Agains" on, KelmaSync's `spaced_retries_since_ms`), a learning
 or relearning run's second Again given since then waits at least 10 minutes,
-and its third and every later one at least 30 minutes; the card stays in its
+and its third and every later one at least 20 minutes; the card stays in its
 run (policy v6; `Card.againsInRun` counts them; v5 ended the run at the fourth).
 `Fsrs7Config.policyVersion` reproduces v1-v5.
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
