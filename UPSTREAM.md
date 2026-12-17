@@ -99,7 +99,7 @@ learning steps, and `testdata/kelma-fsrs7-policy-v4-vectors.json` (SHA-256
 spread of due dates, and `testdata/kelma-fsrs7-policy-v5-vectors.json` (SHA-256
 `58dfa26d975155ec619c97e0a81119eb96c6f5af7fb4ba2381e30c645bfef1f9`) v5's spaced
 retries, and `testdata/kelma-fsrs7-policy-v6-vectors.json` (SHA-256
-`3b2fa0641652c71761704c4fba144ff8defd24e0c1ada2b6187d71c1c647eba5`) v6's. KelmaSync `tools/fsrs7_policy_vectors` generates them from the
+`0ad00e395f4d3ab3c832ba63f9194365a0b4136c20209ecf2684b5ba20c5cd23`) v6's. KelmaSync `tools/fsrs7_policy_vectors` generates them from the
 fsrs-rs trajectories above (fsrs-rs's memory and intervals, Kelma's states,
 steps and due times), and they are committed byte-identical in the same
 repositories.

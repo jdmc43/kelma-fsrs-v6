@@ -73,7 +73,7 @@ class Fsrs7PolicyTest {
 
     /**
      * A new card answered Again six times, each time when it is due. Policy v6: it comes back after 1 minute, 10
-     * minutes, then every 30 minutes, and stays in learning. Policy v5 waited an hour after the third Again and ended
+     * minutes, then every 20 minutes, and stays in learning. Policy v5 waited an hour after the third Again and ended
      * the run at the fourth. Before the setting, or under policy v4, nothing changes.
      */
     @Test
@@ -82,7 +82,7 @@ class Fsrs7PolicyTest {
         val config = Fsrs7Config.default().copy(spacedRetriesSinceMillis = start)
         var card = Card.new(1, start)
         var at = start
-        listOf(1.minutes, 10.minutes, 30.minutes, 30.minutes, 30.minutes).forEachIndexed { index, wait ->
+        listOf(1.minutes, 10.minutes, 20.minutes, 20.minutes, 20.minutes).forEachIndexed { index, wait ->
             card = Scheduler7(config).review(card, Rating.Again, at)
             assertEquals(wait.inWholeMilliseconds, card.dueAtMillis - at, "Again ${index + 1}")
             assertEquals(State.Learning, card.state)

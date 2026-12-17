@@ -132,7 +132,7 @@ data class Fsrs7Config(
  *   together;
  * - with "Wait longer after repeated Agains" on ([Fsrs7Config.spacedRetriesSinceMillis]), a learning or
  *   relearning run's second Again given since then waits at least 10 minutes, its third and every later one at
- *   least 30 minutes; the card stays in its run, so it comes back the same day (v6). v5 waited an hour after the
+ *   least 20 minutes; the card stays in its run, so it comes back the same day (v6). v5 waited an hour after the
  *   third and ended the run at the fourth (a Review due a day later). Memory is unchanged.
  */
 class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
@@ -258,7 +258,7 @@ private fun Card.memory7(): Memory7? {
 /**
  * The shortest wait after a run's [againsInRun]-th Again (counting only those given while spaced retries were on), or
  * null when that Again ends the run. Policy v6: the first keeps the first step, the second waits at least 10 minutes,
- * the third and every later one at least 30 minutes; the run never ends. Policy v5 ([policyVersion] 5): an hour
+ * the third and every later one at least 20 minutes; the run never ends. Policy v5 ([policyVersion] 5): an hour
  * after the third, and the fourth ended the run.
  */
 internal fun spacedRetry(againsInRun: Int, policyVersion: Int = Fsrs7PolicyVersion): Duration? = when {
@@ -266,7 +266,7 @@ internal fun spacedRetry(againsInRun: Int, policyVersion: Int = Fsrs7PolicyVersi
     againsInRun == 2 -> 10.minutes
     policyVersion == 5 && againsInRun == 3 -> 1.hours
     policyVersion == 5 -> null
-    else -> 30.minutes
+    else -> 20.minutes
 }
 
 /**
