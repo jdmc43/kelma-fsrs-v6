@@ -10,10 +10,11 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Kelma's FSRS-7 scheduling policy version (`kelma-fsrs7-policy`). v2 adds the switch rule
  * ([Fsrs7Config.switchedAtMillis]; without a switch time it is v1), v3 the learning steps, v4 spreading due
- * dates ([Fsrs7Config.fuzzSinceMillis]), v5 spaced retries ([Fsrs7Config.spacedRetriesSinceMillis]).
+ * dates ([Fsrs7Config.fuzzSinceMillis]), v5 spaced retries ([Fsrs7Config.spacedRetriesSinceMillis]), v6 spaced
+ * retries that keep the card in its run.
  * [Fsrs7Config.policyVersion] reproduces the older ones.
  */
-const val Fsrs7PolicyVersion: Int = 5
+const val Fsrs7PolicyVersion: Int = 6
 
 /** fsrs-rs v7.0.0 FSRS-7 default parameters. */
 val DefaultParameters7: List<Double> = listOf(
@@ -129,10 +130,10 @@ data class Fsrs7Config(
  *   answer given since then that makes the card a Review is due after
  *   [fuzzedDays] of its whole days, so cards learned together stop coming back
  *   together;
- * - with "Wait longer after repeated Agains" on (v5, [Fsrs7Config.spacedRetriesSinceMillis]), a learning or
- *   relearning run's second Again given since then waits at least 10 minutes, its third at least an hour, and its
- *   fourth ends the run: the card is a Review due a day later (the apps offer help with a card this hard). Memory
- *   is unchanged.
+ * - with "Wait longer after repeated Agains" on ([Fsrs7Config.spacedRetriesSinceMillis]), a learning or
+ *   relearning run's second Again given since then waits at least 10 minutes, its third and every later one at
+ *   least 30 minutes; the card stays in its run, so it comes back the same day (v6). v5 waited an hour after the
+ *   third and ended the run at the fourth (a Review due a day later). Memory is unchanged.
  */
 class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
     val config: Fsrs7Config = configuration.validatedCopy()
@@ -218,7 +219,7 @@ class Scheduler7(configuration: Fsrs7Config) : CardScheduler {
         val next = learningStep(card.step ?: 0, rating, steps) ?: return graduated
         if (rating == Rating.Again && spaced) {
             val agains = card.againsInRun + 1
-            val retry = spacedRetry(agains) ?: return Placement(State.Review, null, MillisPerDay)
+            val retry = spacedRetry(agains, config.policyVersion) ?: return Placement(State.Review, null, MillisPerDay)
             return Placement(card.state, next.step, maxOf(next.delay, retry).inWholeMilliseconds, againsInRun = agains)
         }
         return Placement(card.state, next.step, next.delay.inWholeMilliseconds)
@@ -255,15 +256,17 @@ private fun Card.memory7(): Memory7? {
 }
 
 /**
- * Policy v5's shortest wait after a run's [againsInRun]-th Again (counting only those given while spaced retries
- * were on), or null when that Again ends the run: the first keeps the first step, the second waits at least 10
- * minutes, the third at least an hour, the fourth ends the run.
+ * The shortest wait after a run's [againsInRun]-th Again (counting only those given while spaced retries were on), or
+ * null when that Again ends the run. Policy v6: the first keeps the first step, the second waits at least 10 minutes,
+ * the third and every later one at least 30 minutes; the run never ends. Policy v5 ([policyVersion] 5): an hour
+ * after the third, and the fourth ended the run.
  */
-internal fun spacedRetry(againsInRun: Int): Duration? = when {
+internal fun spacedRetry(againsInRun: Int, policyVersion: Int = Fsrs7PolicyVersion): Duration? = when {
     againsInRun <= 1 -> Duration.ZERO
     againsInRun == 2 -> 10.minutes
-    againsInRun == 3 -> 1.hours
-    else -> null
+    policyVersion == 5 && againsInRun == 3 -> 1.hours
+    policyVersion == 5 -> null
+    else -> 30.minutes
 }
 
 /**

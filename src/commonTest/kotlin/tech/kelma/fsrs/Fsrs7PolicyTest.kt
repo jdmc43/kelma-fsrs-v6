@@ -21,6 +21,7 @@ class Fsrs7PolicyTest {
     private val v3: PolicyFixture by lazy { decode(Fsrs7PolicyV3FixtureJson) }
     private val v4: PolicyFixture by lazy { decode(Fsrs7PolicyV4FixtureJson) }
     private val v5: PolicyFixture by lazy { decode(Fsrs7PolicyV5FixtureJson) }
+    private val v6: PolicyFixture by lazy { decode(Fsrs7PolicyV6FixtureJson) }
 
     private fun decode(text: String): PolicyFixture = json.decodeFromString(PolicyFixture.serializer(), text)
 
@@ -30,7 +31,8 @@ class Fsrs7PolicyTest {
         assertEquals(Fsrs7PolicyV3FixtureSha256, sha256Hex(Fsrs7PolicyV3FixtureJson))
         assertEquals(Fsrs7PolicyV4FixtureSha256, sha256Hex(Fsrs7PolicyV4FixtureJson))
         assertEquals(Fsrs7PolicyV5FixtureSha256, sha256Hex(Fsrs7PolicyV5FixtureJson))
-        listOf(v2 to 2, v3 to 3, v4 to 4, v5 to Fsrs7PolicyVersion).forEach { (fixture, version) ->
+        assertEquals(Fsrs7PolicyV6FixtureSha256, sha256Hex(Fsrs7PolicyV6FixtureJson))
+        listOf(v2 to 2, v3 to 3, v4 to 4, v5 to 5, v6 to Fsrs7PolicyVersion).forEach { (fixture, version) ->
             assertEquals("kelma-fsrs7-policy", fixture.policy.name)
             assertEquals(version, fixture.policy.version)
             assertEquals(Fsrs7FixtureSha256, fixture.basedOn.sha256)
@@ -62,38 +64,44 @@ class Fsrs7PolicyTest {
 
     @Test
     fun spacedRetriesFollowTheSharedVectors() {
-        var counted = 0
-        replay(v5) { card, _ -> if (card.againsInRun > 0) counted++ }
-        assertTrue(counted > 0, "the vectors exercise the spaced retries")
+        listOf(v5, v6).forEach { fixture ->
+            var counted = 0
+            replay(fixture) { card, _ -> if (card.againsInRun > 0) counted++ }
+            assertTrue(counted > 0, "the vectors exercise the spaced retries")
+        }
     }
 
     /**
-     * A new card answered Again five times, each time when it is due: it comes back after 1 minute, 10 minutes and
-     * an hour, then the fourth Again ends the run (a Review due a day later) and the fifth, on that Review, starts a
-     * relearning run. Before the setting, or under policy v4, nothing changes.
+     * A new card answered Again six times, each time when it is due. Policy v6: it comes back after 1 minute, 10
+     * minutes, then every 30 minutes, and stays in learning. Policy v5 waited an hour after the third Again and ended
+     * the run at the fourth. Before the setting, or under policy v4, nothing changes.
      */
     @Test
-    fun repeatedAgainsWaitLongerAndTheFourthEndsTheRun() {
+    fun repeatedAgainsWaitLongerAndTheCardStaysInItsRun() {
         val start = 1_796_000_000_000L
-        val scheduler = Scheduler7(Fsrs7Config.default().copy(spacedRetriesSinceMillis = start))
+        val config = Fsrs7Config.default().copy(spacedRetriesSinceMillis = start)
         var card = Card.new(1, start)
         var at = start
-        listOf(1.minutes, 10.minutes, 60.minutes, (24 * 60).minutes).forEachIndexed { index, wait ->
-            card = scheduler.review(card, Rating.Again, at)
+        listOf(1.minutes, 10.minutes, 30.minutes, 30.minutes, 30.minutes).forEachIndexed { index, wait ->
+            card = Scheduler7(config).review(card, Rating.Again, at)
             assertEquals(wait.inWholeMilliseconds, card.dueAtMillis - at, "Again ${index + 1}")
+            assertEquals(State.Learning, card.state)
+            assertEquals(index + 1, card.againsInRun)
             at = card.dueAtMillis
         }
-        assertEquals(State.Review, card.state)
-        assertEquals(null, card.step)
-        assertEquals(0, card.againsInRun)
-        card = scheduler.review(card, Rating.Again, at)
-        assertEquals(State.Relearning, card.state)
-        assertEquals(1, card.againsInRun)
+        var old = Card.new(1, start)
+        at = start
+        listOf(1.minutes, 10.minutes, 60.minutes, (24 * 60).minutes).forEach { wait ->
+            old = Scheduler7(config.copy(policyVersion = 5)).review(old, Rating.Again, at)
+            assertEquals(wait.inWholeMilliseconds, old.dueAtMillis - at)
+            at = old.dueAtMillis
+        }
+        assertEquals(State.Review, old.state)
         listOf(
             Fsrs7Config.default().copy(spacedRetriesSinceMillis = start + 3_600_000L),
             Fsrs7Config.default().copy(spacedRetriesSinceMillis = start, policyVersion = 4),
-        ).forEach { config ->
-            val unchanged = Scheduler7(config)
+        ).forEach { unchangedConfig ->
+            val unchanged = Scheduler7(unchangedConfig)
             var again = Card.new(1, start)
             repeat(3) { again = unchanged.review(again, Rating.Again, start) }
             assertEquals(60_000L, again.dueAtMillis - start)

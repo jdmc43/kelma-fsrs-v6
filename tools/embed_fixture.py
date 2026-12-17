@@ -29,6 +29,9 @@ FIXTURES = (
     # kelma-fsrs7-policy v5 (spaced retries), from the same generator.
     ("kelma-fsrs7-policy-v5-vectors.json", "Fsrs7PolicyV5FixtureData.kt", "Fsrs7PolicyV5Fixture",
      "58dfa26d975155ec619c97e0a81119eb96c6f5af7fb4ba2381e30c645bfef1f9"),
+    # kelma-fsrs7-policy v6 (spaced retries that keep the card in its run), from the same generator.
+    ("kelma-fsrs7-policy-v6-vectors.json", "Fsrs7PolicyV6FixtureData.kt", "Fsrs7PolicyV6Fixture",
+     "3b2fa0641652c71761704c4fba144ff8defd24e0c1ada2b6187d71c1c647eba5"),
 )
 CHUNK_SIZE = 12_000
 
