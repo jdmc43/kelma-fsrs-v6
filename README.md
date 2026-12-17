@@ -120,17 +120,18 @@ answer, so every app agrees to the day (policy v4). With
 `Fsrs7Config.spacedRetriesSinceMillis` (when the account turned "Wait longer
 after repeated Agains" on, KelmaSync's `spaced_retries_since_ms`), a learning
 or relearning run's second Again given since then waits at least 10 minutes,
-its third at least an hour, and its fourth ends the run: a Review due a day
-later (policy v5; `Card.againsInRun` counts them).
-`Fsrs7Config.policyVersion` reproduces v1-v4.
+and its third and every later one at least 30 minutes; the card stays in its
+run (policy v6; `Card.againsInRun` counts them; v5 ended the run at the fourth).
+`Fsrs7Config.policyVersion` reproduces v1-v5.
 `Card.stabilityFast` holds FSRS-7's fast memory trace. `Scheduler` and
 `Scheduler7` share the `CardScheduler` interface and `replay`. Parity with
 KelmaSync, the web review core, and the Anki add-on is pinned by
 `testdata/fsrs-rs-7.0.0-vectors.json` (`Fsrs7ParityTest`),
 `testdata/kelma-fsrs7-policy-v2-vectors.json`,
 `testdata/kelma-fsrs7-policy-v3-vectors.json`,
-`testdata/kelma-fsrs7-policy-v4-vectors.json` and
-`testdata/kelma-fsrs7-policy-v5-vectors.json` (`Fsrs7PolicyTest`).
+`testdata/kelma-fsrs7-policy-v4-vectors.json`,
+`testdata/kelma-fsrs7-policy-v5-vectors.json` and
+`testdata/kelma-fsrs7-policy-v6-vectors.json` (`Fsrs7PolicyTest`).
 
 ## License and provenance
 
